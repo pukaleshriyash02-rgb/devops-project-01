@@ -1,0 +1,36 @@
+---
+- name: Deploy Flask App
+  hosts: webserver
+  become: yes
+
+  tasks:
+
+    - name: Install Docker
+      yum:
+        name: docker
+        state: present
+
+    - name: Start Docker
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Create app directory
+      file:
+        path: /home/vm2/app
+        state: directory
+
+    - name: Copy app files to slave
+      copy:
+        src: ../app/
+        dest: /home/vm2/app/
+
+    - name: Remove old container
+      shell: docker rm -f flask-app || true
+
+    - name: Build Docker image
+      shell: docker build -t flask-app /home/vm2/app
+
+    - name: Run container
+      shell: docker run -d -p 5000:5000 --name flask-app flask-app
